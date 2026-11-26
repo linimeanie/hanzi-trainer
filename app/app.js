@@ -684,7 +684,12 @@ function home() {
   const goal = S.settings.goal, d = dailyN(), n = S.settings.size;
   const q = { g: Math.round(n * .6), o: Math.round(n * .25) }; q.r = n - q.g - q.o;
   page(`<div class="ptitle"><div class="seal">学</div><div><h1>Тренировка</h1><div class="sub">${fmtDate(today())}</div></div></div>
-    ${(() => { const nw = LIST.filter(w => tierOf(w.lesson) === 'green' && !seen(w)); return nw.length ? `<button class="newbar" data-a="learnnew"><b>${nw.length} новых слов</b><span>Сначала знакомство: смотри, слушай, пиши — без проверки на память</span></button>` : ''; })()}
+    ${(() => {
+      const groups = [...LESSONS].reverse().filter(l => tierOf(l.n) === 'green')
+        .map(l => [l, lessonWords(l).filter(w => !seen(w) && w.lesson === l.n)]).filter(g => g[1].length);
+      return groups.map(([l, nw]) => `<button class="newbar" data-learnlesson="${l.key}"><b>${lessonName(l)} · ${nw.length} ${plural(nw.length, 'новое слово', 'новых слова', 'новых слов')}</b>
+        <span>Знакомство: смотри, слушай, пиши — без проверки на память</span></button>`).join('');
+    })()}
     <button class="start" data-a="daily"><b>Начать</b><span>${LIST.some(w => tierOf(w.lesson) === 'green' && !seen(w)) && !LIST.some(w => tierOf(w.lesson) === 'green' && seen(w)) ? `${n} слов на повторение пройденного` : `${n} слов: ${q.g} из последнего урока, ${q.o} из недавних, ${q.r} старых`}</span></button>
     <div class="today"><span>Сегодня ${d} из ${goal}</span><div class="bar"><i style="width:${Math.min(100, d / goal * 100)}%"></i></div></div>
     <div class="sec">Повторить отдельно</div>
@@ -697,7 +702,10 @@ function home() {
     <div class="modes">${MODES.map(([k, i, l]) => `<button class="mode" data-mode="${k}"><span class="i">${i}</span><span class="l">${l}</span></button>`).join('')}</div>
     <p class="muted" style="text-align:center;font-size:12px;margin-top:34px" id="syncline">${syncLine()}</p>`);
   $('[data-a=daily]').onclick = () => start('mix', pickWords(n));
-  $('[data-a=learnnew]') && ($('[data-a=learnnew]').onclick = () => startLearn(LIST.filter(w => tierOf(w.lesson) === 'green' && !seen(w))));
+  $$('[data-learnlesson]').forEach(b => b.onclick = () => {
+    const l = LESSONS.find(x => x.key === b.dataset.learnlesson);
+    startLearn(lessonWords(l).filter(w => !seen(w) && w.lesson === l.n), lessonName(l));
+  });
   $$('[data-tier]').forEach(b => b.onclick = () => start('mix', pickWords(n, b.dataset.tier), { tier: b.dataset.tier }));
   $$('[data-mode]').forEach(b => b.onclick = () => { const m = b.dataset.mode; start(m, pickWords(m === 'match' ? 12 : n)); });
 }
