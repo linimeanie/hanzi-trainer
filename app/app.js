@@ -69,7 +69,8 @@ function computeTiers() {
   // notebook lessons go by their number (some have no date); words added in the app go by date
   const base = LESSONS.filter(l => !l.custom).sort((x, y) => y.n - x.n), latest = base[0];
   TIERS = {};
-  base.forEach((l, i) => TIERS[l.n] = i === 0 ? 'green' : i <= 3 ? 'orange' : 'red');
+  let orange = 0;
+  base.forEach((l, i) => TIERS[l.n] = (i === 0 || (latest.date && l.date === latest.date)) ? 'green' : orange++ < 3 ? 'orange' : 'red');
   for (const l of LESSONS.filter(l => l.custom)) TIERS[l.n] = (l.date || '') >= (latest.date || '') ? 'green' : 'orange';
 }
 computeTiers();
